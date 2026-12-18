@@ -4,12 +4,26 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** Review Moderation Pl
 
 ---
 
+## Live Deployment & Repositories
+
+- **Live Frontend URL (Vercel)**: https://review-moderation-frontend-phi.vercel.app
+- **Live Backend URL (Render)**: https://review-moderation-backend-85pr.onrender.com (Health Check: https://review-moderation-backend-85pr.onrender.com/api/health)
+- **Unified Full-Stack Live URL (Vercel Services)**: https://review-moderation-platform.vercel.app
+
+| Repository | Scope | GitHub Link |
+| --- | --- | --- |
+| Backend | Express.js + Mongoose API | https://github.com/Dharun-Vengatesan/review-moderation-backend |
+| Frontend | React + Vite SPA | https://github.com/Dharun-Vengatesan/review-moderation-frontend |
+| Full Stack | Integrated Monorepo + Docs | https://github.com/Dharun-Vengatesan/review-moderation-platform |
+
+---
+
 ## Project Overview
 
 - **JWT Authentication**: All review and moderation endpoints require a valid `Bearer <token>` JWT.
 - **Role-Based Access Control (RBAC)**: Enforced on both Express API middleware (`USER` vs `MODERATOR`) and React Router views (`ProtectedRoute`).
 - **Critical Duplicate Prevention**: Normalizes item names (`itemKey`) and enforces uniqueness on `(user, itemKey)` using both an explicit Mongoose lookup (`409 Conflict`) and a MongoDB compound unique index (`{ user: 1, itemKey: 1 }`).
-- **Database Persistence**: Every user, review, and moderation decision persists in MongoDB with live database reads across all endpoints.
+- **Database Persistence**: Every user, review, and moderation decision persists in MongoDB Atlas with live database reads across all endpoints.
 
 ---
 
@@ -17,9 +31,10 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** Review Moderation Pl
 
 | Layer | Technology |
 | --- | --- |
-| Database | MongoDB (Mongoose ODM) |
+| Database | MongoDB Atlas (Mongoose ODM) |
 | Backend | Node.js, Express.js, JWT (`jsonwebtoken`), `bcryptjs`, `helmet`, `cors` |
 | Frontend | React 18, Vite, React Router DOM, Axios |
+| Hosting | Render (Backend API), Vercel (Frontend SPA & Unified Services) |
 | Testing | Jest, Supertest, `mongodb-memory-server` |
 
 ---
@@ -35,8 +50,7 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** Review Moderation Pl
 | View all submitted reviews (`GET /api/moderator/reviews`) | No (`403`) | Yes |
 | Approve or reject reviews (`PATCH /api/moderator/reviews/:id`) | No (`403`) | Yes |
 
-### Default Seeded Moderator (for local/demo evaluation)
-Configured via `backend/.env`:
+### Demo Moderator Credentials
 - **Email**: `moderator@reviewplatform.com`
 - **Password**: `Moderator@123`
 
@@ -57,7 +71,37 @@ Configured via `backend/.env`:
 
 ---
 
-## Database Schema / Collections
+## Database Schema / Collections & Relationships
+
+```mermaid
+erDiagram
+    USERS {
+        ObjectId _id PK
+        String name "2-100 chars, required"
+        String email UK "unique, lowercase, required"
+        String passwordHash "bcrypt hash, required"
+        String role "USER | MODERATOR"
+        Date createdAt
+        Date updatedAt
+    }
+
+    REVIEWS {
+        ObjectId _id PK
+        ObjectId user FK "ref: User, indexed"
+        String itemName "2-150 chars, required"
+        String itemKey "normalized lowercase, required"
+        Number rating "integer 1-5, required"
+        String comment "5-1000 chars, required"
+        String status "PENDING | APPROVED | REJECTED"
+        ObjectId moderatedBy FK "ref: User (nullable)"
+        String moderationNote "0-300 chars"
+        Date createdAt
+        Date updatedAt
+    }
+
+    USERS ||--o{ REVIEWS : "submits (user)"
+    USERS |o--o{ REVIEWS : "moderates (moderatedBy)"
+```
 
 ### `users` Collection
 | Field | Type | Constraints / Notes |
@@ -83,7 +127,7 @@ Configured via `backend/.env`:
 | `moderationNote` | `String` | Optional, max 300 chars |
 | `createdAt` / `updatedAt` | `Date` | Managed by Mongoose `timestamps: true` |
 
-**Unique Index**: `{ user: 1, itemKey: 1 }` (`unique: true`) guarantees no user can submit duplicate reviews for the same item even under concurrent requests.
+**Compound Unique Index**: `{ user: 1, itemKey: 1 }` (`unique: true`) guarantees no user can submit duplicate reviews for the same item even under concurrent requests.
 
 ---
 
@@ -110,7 +154,7 @@ npm install
 npm run dev
 ```
 
-> **Note (No local MongoDB installed?)**: You can run `npm run dev:local-db` inside `backend/` to boot a local WiredTiger MongoDB instance storing data in `backend/.mongodb-data`.
+> **Note (No local MongoDB installed?)**: Run `npm run dev:local-db` inside `backend/` to boot a local WiredTiger MongoDB instance storing data in `backend/.mongodb-data`.
 
 ### 3. Install Dependencies & Run Frontend
 
@@ -131,7 +175,6 @@ npm test
 
 ---
 
-## Live Frontend and Backend Links
+## Documentation
 
-- **Live Frontend URL**: _Pending deployment (e.g., Vercel / Netlify — set `VITE_API_BASE_URL` to your deployed backend `/api` URL)_
-- **Live Backend URL**: _Pending deployment (e.g., Render / Railway — set `MONGODB_URI`, `JWT_SECRET`, `CORS_ORIGIN`, and moderator seed env vars)_
+Printable project documentation is available in [docs/FSD-04_Review_Moderation_Platform_Documentation.pdf](./docs/FSD-04_Review_Moderation_Platform_Documentation.pdf).

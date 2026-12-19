@@ -39,6 +39,9 @@ function errorHandler(err, req, res, next) {
   }
 
   const statusCode = err.statusCode || 500;
+  if (statusCode >= 500 && process.env.NODE_ENV !== 'test') {
+    console.error('[ServerError]', err.message);
+  }
   const message = statusCode >= 500 ? 'Internal server error.' : err.message;
   return res.status(statusCode).json({ message });
 }

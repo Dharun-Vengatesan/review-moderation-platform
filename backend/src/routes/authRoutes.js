@@ -7,13 +7,14 @@ const {
   resetPassword,
 } = require('../controllers/authController');
 const { authenticateJWT } = require('../middleware/authMiddleware');
+const { authLimiter } = require('../middleware/securityMiddleware');
 
 const router = express.Router();
 
-router.post('/register', register);
-router.post('/login', login);
-router.post('/forgot-password', forgotPassword);
-router.post('/reset-password', resetPassword);
+router.post('/register', authLimiter, register);
+router.post('/login', authLimiter, login);
+router.post('/forgot-password', authLimiter, forgotPassword);
+router.post('/reset-password', authLimiter, resetPassword);
 router.get('/me', authenticateJWT, getMe);
 
 module.exports = router;

@@ -3,12 +3,36 @@ import api from '../services/api';
 
 const AuthContext = createContext(null);
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+function readSavedUser() {
+  try {
     const saved = localStorage.getItem('rmp_user');
     return saved ? JSON.parse(saved) : null;
-  });
+  } catch {
+    localStorage.removeItem('rmp_user');
+    return null;
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(readSavedUser);
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('rmp_token')));
+
+  useEffect(() => {
+    const handleUnauthorized = () => setUser(null);
+    const handleStorage = (event) => {
+      if (event.key === 'rmp_token' && !event.newValue) {
+        setUser(null);
+      }
+    };
+
+    window.addEventListener('rmp:unauthorized', handleUnauthorized);
+    window.addEventListener('storage', handleStorage);
+
+    return () => {
+      window.removeEventListener('rmp:unauthorized', handleUnauthorized);
+      window.removeEventListener('storage', handleStorage);
+    };
+  }, []);
 
   useEffect(() => {
     const token = localStorage.getItem('rmp_token');

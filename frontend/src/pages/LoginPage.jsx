@@ -76,13 +76,15 @@ export default function LoginPage() {
           New user? <Link to="/register">Create a User account</Link>
         </p>
 
-        <div className="demo-box">
-          <strong>Seeded Moderator (Local / Demo):</strong>
-          <br />
-          Email: <code>moderator@reviewplatform.com</code>
-          <br />
-          Password: <code>Moderator@123</code>
-        </div>
+        {import.meta.env.VITE_SHOW_DEMO_CREDENTIALS === 'true' && (
+          <div className="demo-box">
+            <strong>Seeded Moderator (Local / Demo):</strong>
+            <br />
+            Email: <code>moderator@reviewplatform.com</code>
+            <br />
+            Password: <code>Moderator@123</code>
+          </div>
+        )}
       </div>
     </div>
   );

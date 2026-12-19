@@ -11,8 +11,11 @@ const MODERATION_DECISIONS = ['APPROVED', 'REJECTED'];
 async function getAllReviews(req, res, next) {
   try {
     const filter = {};
-    if (req.query.status) {
-      const requestedStatus = String(req.query.status).trim().toUpperCase();
+    if (req.query.status !== undefined) {
+      if (typeof req.query.status !== 'string') {
+        return res.status(400).json({ message: 'Invalid status filter parameter.' });
+      }
+      const requestedStatus = req.query.status.trim().toUpperCase();
       if (!REVIEW_STATUSES.includes(requestedStatus)) {
         return res.status(400).json({
           message: `Invalid status filter. Allowed values: ${REVIEW_STATUSES.join(', ')}.`,
@@ -59,6 +62,7 @@ async function updateReviewStatus(req, res, next) {
 
     review.status = status;
     review.moderatedBy = req.user._id;
+    review.moderatedAt = new Date();
     review.moderationNote = moderationNote;
     await review.save();
 

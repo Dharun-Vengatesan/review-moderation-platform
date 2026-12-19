@@ -61,6 +61,10 @@ const reviewSchema = new mongoose.Schema(
       ref: 'User',
       default: null,
     },
+    moderatedAt: {
+      type: Date,
+      default: null,
+    },
     moderationNote: {
       type: String,
       trim: true,
@@ -76,11 +80,10 @@ const reviewSchema = new mongoose.Schema(
 // Critical business rule: a user must not be allowed to submit duplicate reviews for the same item.
 reviewSchema.index({ user: 1, itemKey: 1 }, { unique: true });
 
-reviewSchema.pre('validate', function syncItemKey(next) {
+reviewSchema.pre('validate', function syncItemKey() {
   if (this.itemName) {
     this.itemKey = normalizeItemKey(this.itemName);
   }
-  next();
 });
 
 module.exports = mongoose.model('Review', reviewSchema);

@@ -2,7 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 /**
- * Verify JWT Bearer token and load the current user from MongoDB.
+ * Verify JWT Bearer token (HS256 + tokenVersion) and load the current user from MongoDB.
  */
 async function authenticateJWT(req, res, next) {
   try {
@@ -21,11 +21,15 @@ async function authenticateJWT(req, res, next) {
       return res.status(500).json({ message: 'Server JWT configuration is missing.' });
     }
 
-    const decoded = jwt.verify(token, secret);
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] });
     const user = await User.findById(decoded.sub).select('-passwordHash -resetPasswordTokenHash');
 
     if (!user) {
       return res.status(401).json({ message: 'User associated with this token no longer exists.' });
+    }
+
+    if (typeof decoded.tv !== 'number' || decoded.tv !== (user.tokenVersion || 0)) {
+      return res.status(401).json({ message: 'Session has been revoked. Please log in again.' });
     }
 
     req.user = user;

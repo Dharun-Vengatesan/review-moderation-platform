@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { sendPasswordResetEmail } = require('../utils/mailer');
 
 function signAccessToken(user) {
   const secret = process.env.JWT_SECRET;
@@ -15,9 +16,13 @@ function signAccessToken(user) {
       role: user.role,
       email: user.email,
       name: user.name,
+      tv: user.tokenVersion || 0,
     },
     secret,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
+    {
+      algorithm: 'HS256',
+      expiresIn: process.env.JWT_EXPIRES_IN || '7d',
+    }
   );
 }
 
@@ -35,8 +40,8 @@ async function register(req, res, next) {
       return res.status(400).json({ message: 'Name, email, and password are required.' });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters.' });
+    if (password.length < 6 || password.length > 128) {
+      return res.status(400).json({ message: 'Password must be between 6 and 128 characters.' });
     }
 
     const existingUser = await User.findOne({ email });
@@ -128,7 +133,9 @@ async function forgotPassword(req, res, next) {
     user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
     await user.save();
 
+    const emailSent = await sendPasswordResetEmail(user.email, rawToken);
     const canExposeDemoToken =
+      !emailSent &&
       user.role === 'USER' &&
       (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_RESET_TOKEN === 'true');
 
@@ -144,6 +151,7 @@ async function forgotPassword(req, res, next) {
 
 /**
  * Reset a user's password using a valid, unexpired single-use reset token.
+ * Increments tokenVersion to revoke all previously issued JWT sessions.
  */
 async function resetPassword(req, res, next) {
   try {
@@ -154,8 +162,8 @@ async function resetPassword(req, res, next) {
       return res.status(400).json({ message: 'Reset token and new password are required.' });
     }
 
-    if (newPassword.length < 6) {
-      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
+    if (newPassword.length < 6 || newPassword.length > 128) {
+      return res.status(400).json({ message: 'New password must be between 6 and 128 characters.' });
     }
 
     const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
@@ -169,6 +177,7 @@ async function resetPassword(req, res, next) {
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.tokenVersion = (user.tokenVersion || 0) + 1;
     user.resetPasswordTokenHash = null;
     user.resetPasswordExpiresAt = null;
     await user.save();

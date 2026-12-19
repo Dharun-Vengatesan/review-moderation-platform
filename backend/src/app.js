@@ -9,9 +9,13 @@ const swaggerSpec = require('./docs/swagger');
 const authRoutes = require('./routes/authRoutes');
 const reviewRoutes = require('./routes/reviewRoutes');
 const moderatorRoutes = require('./routes/moderatorRoutes');
+const { sanitizeInput, apiLimiter } = require('./middleware/securityMiddleware');
 const { notFoundHandler, errorHandler } = require('./middleware/errorMiddleware');
 
 const app = express();
+
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
 
 const vercelOrigins = [
   process.env.VERCEL_URL,
@@ -43,7 +47,8 @@ app.use(
     credentials: true,
   })
 );
-app.use(express.json({ limit: '100kb' }));
+app.use(express.json({ limit: '20kb' }));
+app.use(sanitizeInput);
 
 if (process.env.NODE_ENV !== 'test') {
   app.use(morgan('dev'));
@@ -59,6 +64,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api', apiLimiter);
 
 app.get('/api/health', (req, res) => {
   const isConnected = mongoose.connection.readyState === 1;

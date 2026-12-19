@@ -29,6 +29,10 @@ const userSchema = new mongoose.Schema(
       default: 'USER',
       required: true,
     },
+    tokenVersion: {
+      type: Number,
+      default: 0,
+    },
     resetPasswordTokenHash: {
       type: String,
       default: null,

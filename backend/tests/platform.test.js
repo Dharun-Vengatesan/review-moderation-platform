@@ -202,4 +202,10 @@ describe('FSD-04 Review Moderation Platform Backend', () => {
       .send({ status: 'PUBLISHED' });
     expect(badDecision.status).toBe(400);
   });
+
+  test('GET /api-docs/ serves Swagger UI documentation', async () => {
+    const res = await request(app).get('/api-docs/');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('Swagger UI');
+  });
 });

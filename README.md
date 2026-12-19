@@ -7,7 +7,7 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** Review Moderation Pl
 ## Live Deployment & Repositories
 
 - **Live Frontend URL (Vercel)**: https://review-moderation-frontend-phi.vercel.app
-- **Live Backend URL (Render)**: https://review-moderation-backend-85pr.onrender.com (Health Check: https://review-moderation-backend-85pr.onrender.com/api/health)
+- **Live Backend URL (Render)**: https://review-moderation-backend-85pr.onrender.com (Health: `/api/health`, Swagger UI: `/api-docs`)
 - **Unified Full-Stack Live URL (Vercel Services)**: https://review-moderation-platform.vercel.app
 
 | Repository | Scope | GitHub Link |

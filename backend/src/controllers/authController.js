@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
@@ -102,8 +103,88 @@ async function getMe(req, res) {
   return res.status(200).json({ user: req.user.toSafeObject() });
 }
 
+/**
+ * Generate a single-use SHA-256-hashed password reset token (15-minute expiry).
+ * Never exposes reset tokens for MODERATOR accounts or when demo mode is off.
+ */
+async function forgotPassword(req, res, next) {
+  try {
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    if (!email) {
+      return res.status(400).json({ message: 'Email is required.' });
+    }
+
+    const user = await User.findOne({ email });
+    const responsePayload = {
+      message: 'If an account with that email exists, password reset instructions have been generated.',
+    };
+
+    if (!user) {
+      return res.status(200).json(responsePayload);
+    }
+
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    user.resetPasswordTokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+    user.resetPasswordExpiresAt = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save();
+
+    const canExposeDemoToken =
+      user.role === 'USER' &&
+      (process.env.NODE_ENV !== 'production' || process.env.ALLOW_DEMO_RESET_TOKEN === 'true');
+
+    if (canExposeDemoToken) {
+      responsePayload.resetToken = rawToken;
+    }
+
+    return res.status(200).json(responsePayload);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+/**
+ * Reset a user's password using a valid, unexpired single-use reset token.
+ */
+async function resetPassword(req, res, next) {
+  try {
+    const token = typeof req.body.token === 'string' ? req.body.token.trim() : '';
+    const newPassword = typeof req.body.newPassword === 'string' ? req.body.newPassword : '';
+
+    if (!token || !newPassword) {
+      return res.status(400).json({ message: 'Reset token and new password are required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters.' });
+    }
+
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const user = await User.findOne({
+      resetPasswordTokenHash: tokenHash,
+      resetPasswordExpiresAt: { $gt: new Date() },
+    });
+
+    if (!user) {
+      return res.status(400).json({ message: 'Reset token is invalid or has expired.' });
+    }
+
+    user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.resetPasswordTokenHash = null;
+    user.resetPasswordExpiresAt = null;
+    await user.save();
+
+    return res.status(200).json({
+      message: 'Password has been reset successfully. You can now log in.',
+    });
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   register,
   login,
   getMe,
+  forgotPassword,
+  resetPassword,
 };

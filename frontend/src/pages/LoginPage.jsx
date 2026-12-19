@@ -69,6 +69,10 @@ export default function LoginPage() {
         </form>
 
         <p style={{ marginTop: '1rem', fontSize: '0.9rem' }}>
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
+
+        <p style={{ marginTop: '0.5rem', fontSize: '0.9rem' }}>
           New user? <Link to="/register">Create a User account</Link>
         </p>
 

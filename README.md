@@ -63,6 +63,8 @@ A full-stack **MERN (MongoDB, Express.js, React, Node.js)** Review Moderation Pl
 | `GET` | `/api/health` | Public | Verifies API and MongoDB connection status |
 | `POST` | `/api/auth/register` | Public | Registers a new `USER` account and returns JWT |
 | `POST` | `/api/auth/login` | Public | Authenticates `USER` or `MODERATOR` and returns JWT |
+| `POST` | `/api/auth/forgot-password` | Public | Generates a single-use password reset token (15-min expiry) |
+| `POST` | `/api/auth/reset-password` | Public | Resets password using a valid single-use reset token |
 | `GET` | `/api/auth/me` | JWT (`Any`) | Fetches the authenticated user's profile from DB |
 | `POST` | `/api/reviews` | JWT (`USER`) | Submits a review (`PENDING`), rejecting duplicate `(user, itemKey)` with `409` |
 | `GET` | `/api/reviews/my` | JWT (`USER`) | Lists all reviews submitted by the logged-in user with live statuses |

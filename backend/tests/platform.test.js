@@ -208,4 +208,41 @@ describe('FSD-04 Review Moderation Platform Backend', () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain('Swagger UI');
   });
+
+  test('Forgot & Reset Password resets USER password with single-use token and never exposes MODERATOR token', async () => {
+    await registerUser('Reset User', 'resetuser@example.com', 'OldPass123!');
+
+    const forgotRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'resetuser@example.com' });
+    expect(forgotRes.status).toBe(200);
+    expect(forgotRes.body.resetToken).toBeTruthy();
+
+    const resetRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: forgotRes.body.resetToken, newPassword: 'NewPass456!' });
+    expect(resetRes.status).toBe(200);
+
+    const oldLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'resetuser@example.com', password: 'OldPass123!' });
+    expect(oldLogin.status).toBe(401);
+
+    const newLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'resetuser@example.com', password: 'NewPass456!' });
+    expect(newLogin.status).toBe(200);
+    expect(newLogin.body.token).toBeTruthy();
+
+    const reuseRes = await request(app)
+      .post('/api/auth/reset-password')
+      .send({ token: forgotRes.body.resetToken, newPassword: 'AnotherPass789!' });
+    expect(reuseRes.status).toBe(400);
+
+    const modForgot = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'mod@example.com' });
+    expect(modForgot.status).toBe(200);
+    expect(modForgot.body.resetToken).toBeUndefined();
+  });
 });
